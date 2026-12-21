@@ -9,8 +9,9 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/currency/currency.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/tables/app_settings_table.dart';
 import '../../../../core/error/failures.dart';
-import '../../../settings/data/repositories/settings_repository_impl.dart';
+import '../../../../core/value_objects/money.dart';
 import '../../domain/repositories/backup_repository.dart';
 
 class BackupRepositoryImpl implements BackupRepository {
@@ -31,25 +32,27 @@ class BackupRepositoryImpl implements BackupRepository {
 
   @override
   Future<String> exportBackupJson() async {
-    final accounts = (await database.select(database.accounts).get()).map((r) => r.toJson()).toList();
-    final categories = (await database.select(database.categories).get()).map((r) => r.toJson()).toList();
-    final budgets = (await database.select(database.budgets).get()).map((r) => r.toJson()).toList();
-    final savingsGoals = (await database.select(database.savingsGoals).get()).map((r) => r.toJson()).toList();
-    final transactions = (await database.select(database.transactions).get()).map((r) => r.toJson()).toList();
-    final goalContributions =
-        (await database.select(database.goalContributions).get()).map((r) => r.toJson()).toList();
-    final appSettings =
-        (await database.select(database.appSettings).get()).map((r) => r.toJson()).toList();
+    final data = await database.transaction(() async {
+      final accounts = (await database.select(database.accounts).get()).map((r) => r.toJson()).toList();
+      final categories = (await database.select(database.categories).get()).map((r) => r.toJson()).toList();
+      final budgets = (await database.select(database.budgets).get()).map((r) => r.toJson()).toList();
+      final savingsGoals = (await database.select(database.savingsGoals).get()).map((r) => r.toJson()).toList();
+      final transactions = (await database.select(database.transactions).get()).map((r) => r.toJson()).toList();
+      final goalContributions =
+          (await database.select(database.goalContributions).get()).map((r) => r.toJson()).toList();
+      final appSettings =
+          (await database.select(database.appSettings).get()).map((r) => r.toJson()).toList();
 
-    final data = {
-      'accounts': accounts,
-      'categories': categories,
-      'budgets': budgets,
-      'savingsGoals': savingsGoals,
-      'transactions': transactions,
-      'goalContributions': goalContributions,
-      'appSettings': appSettings,
-    };
+      return {
+        'accounts': accounts,
+        'categories': categories,
+        'budgets': budgets,
+        'savingsGoals': savingsGoals,
+        'transactions': transactions,
+        'goalContributions': goalContributions,
+        'appSettings': appSettings,
+      };
+    });
 
     final checksum = sha256.convert(utf8.encode(jsonEncode(data))).toString();
 
@@ -159,7 +162,7 @@ class BackupRepositoryImpl implements BackupRepository {
     final transactions = await txQuery.get();
 
     final currencyRow = await (database.select(database.appSettings)
-          ..where((t) => t.key.equals(SettingsRepositoryImpl.keyPrimaryCurrencyCode)))
+          ..where((t) => t.key.equals(AppSettingsKeys.primaryCurrencyCode)))
         .getSingleOrNull();
     final currency = SupportedCurrencies.fromCode(currencyRow?.value).code;
 
@@ -173,7 +176,7 @@ class BackupRepositoryImpl implements BackupRepository {
       final type = tx.transactionType;
       final account = _escapeCsvField(accountNames[tx.accountId] ?? tx.accountId);
       final category = _escapeCsvField(tx.categoryId != null ? (categoryNames[tx.categoryId] ?? '') : '');
-      final amount = (tx.amountMinorUnits / 100.0).toStringAsFixed(2);
+      final amount = Money(tx.amountMinorUnits).toInputString();
       final note = _escapeCsvField(tx.note ?? '');
 
       buffer.writeln('$dateStr,$type,$account,$category,$amount,$currency,$note');

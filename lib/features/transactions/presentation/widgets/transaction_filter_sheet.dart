@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/presentation/components/category_icon_badge.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/date_boundaries.dart';
 import '../../../accounts/presentation/cubit/accounts_cubit.dart';
 import '../../../accounts/presentation/cubit/accounts_state.dart';
 import '../../../categories/domain/entities/category.dart';
@@ -81,14 +82,15 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
         _endDate = null;
       });
     } else if (preset == DateRangePreset.thisMonth) {
+      final range = DateBoundaries.localMonthRange(now.year, now.month);
       setState(() {
-        _startDate = DateTime(now.year, now.month, 1);
-        _endDate = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
+        _startDate = range.start;
+        _endDate = range.end;
       });
     } else if (preset == DateRangePreset.last30Days) {
       setState(() {
         _startDate = DateTime(now.year, now.month, now.day - 30);
-        _endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
+        _endDate = DateBoundaries.endOfLocalDay(now);
       });
     } else if (preset == DateRangePreset.custom) {
       final picked = await showDateRangePicker(
@@ -101,15 +103,8 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
       );
       if (picked != null) {
         setState(() {
-          _startDate = picked.start;
-          _endDate = DateTime(
-            picked.end.year,
-            picked.end.month,
-            picked.end.day,
-            23,
-            59,
-            59,
-          );
+          _startDate = DateBoundaries.startOfLocalDay(picked.start);
+          _endDate = DateBoundaries.endOfLocalDay(picked.end);
         });
       }
     }

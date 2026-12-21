@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:my_budget_tracker/core/currency/currency.dart';
+import 'package:my_budget_tracker/core/currency/currency_scope.dart';
 import 'package:my_budget_tracker/core/presentation/components/money_input_field.dart';
 import 'package:my_budget_tracker/core/presentation/components/money_text.dart';
 import 'package:my_budget_tracker/core/theme/app_theme.dart';
@@ -32,6 +33,7 @@ import 'package:my_budget_tracker/features/security/presentation/cubit/security_
 import 'package:my_budget_tracker/features/security/presentation/cubit/security_state.dart';
 import 'package:my_budget_tracker/features/settings/domain/repositories/settings_repository.dart';
 import 'package:my_budget_tracker/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:my_budget_tracker/features/settings/presentation/cubit/settings_state.dart';
 import 'package:my_budget_tracker/features/settings/presentation/pages/settings_page.dart';
 
 class MockSecurityCubit extends MockCubit<SecurityState> implements SecurityCubit {}
@@ -210,22 +212,29 @@ void main() {
             BlocProvider<BudgetsCubit>.value(value: budgetsCubit),
             BlocProvider<ReportsCubit>.value(value: reportsCubit),
           ],
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    const MoneyText(amount: Money(2500000)),
-                    MoneyInputField(controller: amountController),
-                    const DashboardAccountsSection(),
-                    const DashboardBudgetSection(),
-                    GoalCard(goal: goal),
-                    SizedBox(height: 500, child: const ReportsPage()),
-                  ],
+          child: BlocBuilder<SettingsCubit, SettingsState>(
+            builder: (context, settingsState) {
+              return CurrencyScope(
+                currency: settingsState.primaryCurrency,
+                child: MaterialApp(
+                  theme: AppTheme.lightTheme,
+                  home: Scaffold(
+                    body: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          const MoneyText(amount: Money(2500000)),
+                          MoneyInputField(controller: amountController),
+                          const DashboardAccountsSection(),
+                          const DashboardBudgetSection(),
+                          GoalCard(goal: goal),
+                          SizedBox(height: 500, child: const ReportsPage()),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         );
       }

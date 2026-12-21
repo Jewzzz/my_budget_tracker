@@ -34,7 +34,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
     } catch (e) {
       if (e is DomainFailure) rethrow;
       final errorStr = e.toString();
-      if (errorStr.contains('FOREIGN KEY') || errorStr.contains('787')) {
+      if (errorStr.contains('FOREIGN KEY') || errorStr.contains('SqliteException(787)')) {
         throw const AccountNotFoundFailure('Referenced account was not found.');
       }
       throw DatabaseFailure(errorStr);
@@ -76,7 +76,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
     } catch (e) {
       if (e is DomainFailure) rethrow;
       final errorStr = e.toString();
-      if (errorStr.contains('FOREIGN KEY') || errorStr.contains('787')) {
+      if (errorStr.contains('FOREIGN KEY') || errorStr.contains('SqliteException(787)')) {
         throw const AccountNotFoundFailure('Referenced account was not found.');
       }
       throw DatabaseFailure(errorStr);
@@ -209,7 +209,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
   Future<List<Transaction>> getTransactions({String? accountId, int? limit}) async {
     final query = database.select(database.transactions);
     if (accountId != null) {
-      query.where((tbl) => tbl.accountId.equals(accountId));
+      query.where(
+        (tbl) => tbl.accountId.equals(accountId) | tbl.destinationAccountId.equals(accountId),
+      );
     }
     query.orderBy([
       (tbl) => OrderingTerm.desc(tbl.transactionDate),
@@ -231,7 +233,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
   Stream<List<Transaction>> watchTransactions({String? accountId, int? limit}) {
     final query = database.select(database.transactions);
     if (accountId != null) {
-      query.where((tbl) => tbl.accountId.equals(accountId));
+      query.where(
+        (tbl) => tbl.accountId.equals(accountId) | tbl.destinationAccountId.equals(accountId),
+      );
     }
     query.orderBy([
       (tbl) => OrderingTerm.desc(tbl.transactionDate),

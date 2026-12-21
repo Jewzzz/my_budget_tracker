@@ -2,259 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../backup/presentation/pages/data_management_page.dart';
-import '../../../accounts/presentation/cubit/accounts_cubit.dart';
-import '../../../budgets/presentation/cubit/budgets_cubit.dart';
-import '../../../categories/presentation/cubit/categories_cubit.dart';
-import '../../../reports/presentation/cubit/reports_cubit.dart';
-import '../../../savings_goals/presentation/cubit/savings_goals_cubit.dart';
-import '../../../settings/presentation/cubit/settings_cubit.dart';
-import '../../../transactions/presentation/cubit/transactions_cubit.dart';
 import '../cubit/security_cubit.dart';
 import '../cubit/security_state.dart';
 
 class SecuritySettingsPage extends StatelessWidget {
   const SecuritySettingsPage({super.key});
 
-  void _showSetPinDialog(BuildContext context) {
-    final pinController = TextEditingController();
-    final confirmController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
+  void _showSetPinDialog(BuildContext context, {required bool isBiometricsAvailable}) {
+    final cubit = context.read<SecurityCubit>();
     showDialog(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('Set App Lock PIN'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: pinController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Enter 4-6 digit PIN',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.pin_outlined),
-                ),
-                validator: (val) {
-                  if (val == null || !RegExp(r'^\d{4,6}$').hasMatch(val)) {
-                    return 'Must be 4 to 6 numeric digits';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                controller: confirmController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Confirm PIN',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.check_outlined),
-                ),
-                validator: (val) {
-                  if (val != pinController.text) {
-                    return 'PINs do not match';
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                context.read<SecurityCubit>().enableAppLock(
-                      pinController.text.trim(),
-                      enableBiometrics: true,
-                    );
-                Navigator.pop(dialogCtx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('App Lock enabled successfully')),
-                );
-              }
-            },
-            child: const Text('Save PIN'),
-          ),
-        ],
+      builder: (_) => _SetPinDialog(
+        cubit: cubit,
+        isBiometricsAvailable: isBiometricsAvailable,
       ),
     );
   }
 
   void _showDisableAppLockDialog(BuildContext context) {
-    final pinController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
+    final cubit = context.read<SecurityCubit>();
     showDialog(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('Disable App Lock'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Enter your current PIN to disable App Lock:'),
-              const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: pinController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Current PIN',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.pin_outlined),
-                ),
-                validator: (val) {
-                  if (val == null || val.isEmpty) {
-                    return 'Please enter PIN';
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (formKey.currentState!.validate()) {
-                final success = await context
-                    .read<SecurityCubit>()
-                    .disableAppLock(pinController.text.trim());
-                if (dialogCtx.mounted) {
-                  if (success) {
-                    Navigator.pop(dialogCtx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('App Lock disabled')),
-                    );
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Incorrect PIN')),
-                    );
-                  }
-                }
-              }
-            },
-            child: const Text('Disable'),
-          ),
-        ],
-      ),
+      builder: (_) => _DisableAppLockDialog(cubit: cubit),
     );
   }
 
   void _showChangePinDialog(BuildContext context) {
-    final oldPinController = TextEditingController();
-    final newPinController = TextEditingController();
-    final confirmController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
+    final cubit = context.read<SecurityCubit>();
     showDialog(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('Change Security PIN'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: oldPinController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Current PIN',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.pin_outlined),
-                ),
-                validator: (val) => val == null || val.isEmpty ? 'Enter current PIN' : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                controller: newPinController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: 'New 4-6 digit PIN',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.lock_reset_outlined),
-                ),
-                validator: (val) {
-                  if (val == null || !RegExp(r'^\d{4,6}$').hasMatch(val)) {
-                    return 'Must be 4 to 6 numeric digits';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                controller: confirmController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Confirm New PIN',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.check_outlined),
-                ),
-                validator: (val) {
-                  if (val != newPinController.text) {
-                    return 'PINs do not match';
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (formKey.currentState!.validate()) {
-                final success = await context.read<SecurityCubit>().changePin(
-                      oldPinController.text.trim(),
-                      newPinController.text.trim(),
-                    );
-                if (dialogCtx.mounted) {
-                  if (success) {
-                    Navigator.pop(dialogCtx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('PIN updated successfully')),
-                    );
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Incorrect current PIN')),
-                    );
-                  }
-                }
-              }
-            },
-            child: const Text('Update PIN'),
-          ),
-        ],
-      ),
+      builder: (_) => _ChangePinDialog(cubit: cubit),
     );
   }
 
@@ -307,7 +84,10 @@ class SecuritySettingsPage extends StatelessWidget {
                       value: state.isAppLockEnabled,
                       onChanged: (enabled) {
                         if (enabled) {
-                          _showSetPinDialog(context);
+                          _showSetPinDialog(
+                            context,
+                            isBiometricsAvailable: state.isBiometricsAvailable,
+                          );
                         } else {
                           _showDisableAppLockDialog(context);
                         }
@@ -396,21 +176,7 @@ class SecuritySettingsPage extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => DataManagementPage(
-                          onRestoreCompleted: () {
-                            try {
-                              context.read<AccountsCubit>().loadAccounts();
-                              context.read<CategoriesCubit>().loadCategories();
-                              context.read<TransactionsCubit>().loadTransactions();
-                              context.read<BudgetsCubit>().loadBudgets();
-                              context.read<SavingsGoalsCubit>().loadGoals();
-                              context.read<ReportsCubit>().loadReports();
-                              context.read<SettingsCubit>().loadSettings();
-                            } catch (_) {
-                              // If any cubit is not available in tree
-                            }
-                          },
-                        ),
+                        builder: (_) => const DataManagementPage(),
                       ),
                     );
                   },
@@ -420,6 +186,299 @@ class SecuritySettingsPage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _SetPinDialog extends StatefulWidget {
+  final SecurityCubit cubit;
+  final bool isBiometricsAvailable;
+
+  const _SetPinDialog({
+    required this.cubit,
+    required this.isBiometricsAvailable,
+  });
+
+  @override
+  State<_SetPinDialog> createState() => _SetPinDialogState();
+}
+
+class _SetPinDialogState extends State<_SetPinDialog> {
+  final _pinController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Set App Lock PIN'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _pinController,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Enter 4-6 digit PIN',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.pin_outlined),
+              ),
+              validator: (val) {
+                if (val == null || !RegExp(r'^\d{4,6}$').hasMatch(val)) {
+                  return 'Must be 4 to 6 numeric digits';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextFormField(
+              controller: _confirmController,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Confirm PIN',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.check_outlined),
+              ),
+              validator: (val) {
+                if (val != _pinController.text) {
+                  return 'PINs do not match';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState!.validate()) {
+              widget.cubit.enableAppLock(
+                _pinController.text.trim(),
+                enableBiometrics: widget.isBiometricsAvailable,
+              );
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('App Lock enabled successfully')),
+              );
+            }
+          },
+          child: const Text('Save PIN'),
+        ),
+      ],
+    );
+  }
+}
+
+class _DisableAppLockDialog extends StatefulWidget {
+  final SecurityCubit cubit;
+
+  const _DisableAppLockDialog({required this.cubit});
+
+  @override
+  State<_DisableAppLockDialog> createState() => _DisableAppLockDialogState();
+}
+
+class _DisableAppLockDialogState extends State<_DisableAppLockDialog> {
+  final _pinController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Disable App Lock'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Enter your current PIN to disable App Lock:'),
+            const SizedBox(height: AppSpacing.lg),
+            TextFormField(
+              controller: _pinController,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Current PIN',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.pin_outlined),
+              ),
+              validator: (val) {
+                if (val == null || val.isEmpty) {
+                  return 'Please enter PIN';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            if (_formKey.currentState!.validate()) {
+              final success = await widget.cubit.disableAppLock(_pinController.text.trim());
+              if (context.mounted) {
+                if (success) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('App Lock disabled')),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Incorrect PIN')),
+                  );
+                }
+              }
+            }
+          },
+          child: const Text('Disable'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChangePinDialog extends StatefulWidget {
+  final SecurityCubit cubit;
+
+  const _ChangePinDialog({required this.cubit});
+
+  @override
+  State<_ChangePinDialog> createState() => _ChangePinDialogState();
+}
+
+class _ChangePinDialogState extends State<_ChangePinDialog> {
+  final _oldPinController = TextEditingController();
+  final _newPinController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _oldPinController.dispose();
+    _newPinController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Change Security PIN'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _oldPinController,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Current PIN',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.pin_outlined),
+              ),
+              validator: (val) => val == null || val.isEmpty ? 'Enter current PIN' : null,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextFormField(
+              controller: _newPinController,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'New 4-6 digit PIN',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.lock_reset_outlined),
+              ),
+              validator: (val) {
+                if (val == null || !RegExp(r'^\d{4,6}$').hasMatch(val)) {
+                  return 'Must be 4 to 6 numeric digits';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextFormField(
+              controller: _confirmController,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Confirm New PIN',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.check_outlined),
+              ),
+              validator: (val) {
+                if (val != _newPinController.text) {
+                  return 'PINs do not match';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            if (_formKey.currentState!.validate()) {
+              final success = await widget.cubit.changePin(
+                _oldPinController.text.trim(),
+                _newPinController.text.trim(),
+              );
+              if (context.mounted) {
+                if (success) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('PIN updated successfully')),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Incorrect current PIN')),
+                  );
+                }
+              }
+            }
+          },
+          child: const Text('Update PIN'),
+        ),
+      ],
     );
   }
 }

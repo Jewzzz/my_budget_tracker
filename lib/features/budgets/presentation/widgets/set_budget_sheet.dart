@@ -40,9 +40,7 @@ class _SetBudgetSheetState extends State<SetBudgetSheet> {
     super.initState();
     final existing = widget.existingOverview;
     _amountController = TextEditingController(
-      text: existing != null
-          ? (existing.budget.limitAmount.minorUnits / 100).toStringAsFixed(2)
-          : '',
+      text: existing != null ? existing.budget.limitAmount.toInputString() : '',
     );
     _selectedCategoryId = existing?.category.id;
   }
@@ -62,9 +60,7 @@ class _SetBudgetSheetState extends State<SetBudgetSheet> {
       return;
     }
 
-    final parsed = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
-    final minorUnits = (parsed * 100).round();
-    final limitAmount = Money(minorUnits);
+    final limitAmount = Money.tryParse(_amountController.text) ?? Money.zero;
 
     context.read<BudgetsCubit>().setSpendingLimit(
           categoryId: _selectedCategoryId!,

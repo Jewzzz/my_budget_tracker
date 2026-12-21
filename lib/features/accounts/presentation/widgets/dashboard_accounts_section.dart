@@ -6,7 +6,6 @@ import '../../../../core/presentation/components/money_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/value_objects/money.dart';
 import '../../../categories/presentation/cubit/categories_cubit.dart';
 import '../../../reports/presentation/pages/reports_page.dart';
 import '../../../transactions/domain/entities/transaction.dart';
@@ -73,17 +72,9 @@ class DashboardAccountsSection extends StatelessWidget {
 
     if (transState is! TransactionsLoaded) return const SizedBox.shrink();
 
-    final now = DateTime.now();
-    final monthTxns = transState.allTransactions.where(
-      (t) => t.date.year == now.year && t.date.month == now.month,
-    );
-
-    var incomeTotal = Money.zero;
-    var expenseTotal = Money.zero;
-    for (final t in monthTxns) {
-      if (t.isIncome) incomeTotal += t.amount;
-      if (t.isExpense) expenseTotal += t.amount;
-    }
+    final totals = transState.currentMonthTotals();
+    final incomeTotal = totals.income;
+    final expenseTotal = totals.expense;
 
     if (incomeTotal.isZero && expenseTotal.isZero) return const SizedBox.shrink();
 

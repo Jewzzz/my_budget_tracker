@@ -101,12 +101,7 @@ class TransactionsCubit extends Cubit<TransactionsState> {
     try {
       await transactionRepository.createTransaction(transaction);
     } catch (e) {
-      final message = e is DomainFailure ? e.message : e.toString();
-      if (state is TransactionsLoaded) {
-        emit((state as TransactionsLoaded).copyWith(errorMessage: message));
-      } else {
-        emit(TransactionsError(message));
-      }
+      _emitError(e);
     }
   }
 
@@ -114,12 +109,7 @@ class TransactionsCubit extends Cubit<TransactionsState> {
     try {
       await transactionRepository.updateTransaction(transaction);
     } catch (e) {
-      final message = e is DomainFailure ? e.message : e.toString();
-      if (state is TransactionsLoaded) {
-        emit((state as TransactionsLoaded).copyWith(errorMessage: message));
-      } else {
-        emit(TransactionsError(message));
-      }
+      _emitError(e);
     }
   }
 
@@ -127,12 +117,17 @@ class TransactionsCubit extends Cubit<TransactionsState> {
     try {
       await transactionRepository.deleteTransaction(id);
     } catch (e) {
-      final message = e is DomainFailure ? e.message : e.toString();
-      if (state is TransactionsLoaded) {
-        emit((state as TransactionsLoaded).copyWith(errorMessage: message));
-      } else {
-        emit(TransactionsError(message));
-      }
+      _emitError(e);
+    }
+  }
+
+  void _emitError(Object error) {
+    if (isClosed) return;
+    final message = error is DomainFailure ? error.message : error.toString();
+    if (state is TransactionsLoaded) {
+      emit((state as TransactionsLoaded).copyWith(errorMessage: message));
+    } else {
+      emit(TransactionsError(message));
     }
   }
 

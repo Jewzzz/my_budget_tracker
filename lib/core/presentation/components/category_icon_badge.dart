@@ -72,6 +72,14 @@ class CategoryIconBadge extends StatelessWidget {
         return Icons.account_balance_outlined;
       case 'swap_horiz':
         return Icons.swap_horiz_outlined;
+      case 'computer':
+        return Icons.computer_outlined;
+      case 'favorite':
+        return Icons.favorite_border;
+      case 'beach_access':
+        return Icons.beach_access_outlined;
+      case 'diamond':
+        return Icons.diamond_outlined;
       default:
         return Icons.category_outlined;
     }

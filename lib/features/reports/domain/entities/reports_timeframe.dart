@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../../../../core/utils/date_boundaries.dart';
 
 enum ReportsTimeframe {
   thisMonth,
@@ -22,7 +22,7 @@ enum ReportsTimeframe {
     }
   }
 
-  DateTimeRange computeRange({
+  DateRange computeRange({
     DateTime? now,
     DateTime? customStart,
     DateTime? customEnd,
@@ -31,33 +31,31 @@ enum ReportsTimeframe {
 
     switch (this) {
       case ReportsTimeframe.thisMonth:
-        final start = DateTime(current.year, current.month, 1);
-        final end = DateTime(current.year, current.month + 1, 0, 23, 59, 59, 999);
-        return DateTimeRange(start: start, end: end);
+        return DateBoundaries.localMonthRange(current.year, current.month);
 
       case ReportsTimeframe.lastMonth:
         final start = DateTime(current.year, current.month - 1, 1);
         final end = DateTime(current.year, current.month, 0, 23, 59, 59, 999);
-        return DateTimeRange(start: start, end: end);
+        return DateRange(start: start, end: end);
 
       case ReportsTimeframe.last3Months:
         final start = DateTime(current.year, current.month - 2, 1);
         final end = DateTime(current.year, current.month + 1, 0, 23, 59, 59, 999);
-        return DateTimeRange(start: start, end: end);
+        return DateRange(start: start, end: end);
 
       case ReportsTimeframe.yearToDate:
         final start = DateTime(current.year, 1, 1);
         final end = DateTime(current.year, current.month + 1, 0, 23, 59, 59, 999);
-        return DateTimeRange(start: start, end: end);
+        return DateRange(start: start, end: end);
 
       case ReportsTimeframe.custom:
         final start = customStart != null
-            ? DateTime(customStart.year, customStart.month, customStart.day)
+            ? DateBoundaries.startOfLocalDay(customStart)
             : DateTime(current.year, current.month, 1);
         final end = customEnd != null
-            ? DateTime(customEnd.year, customEnd.month, customEnd.day, 23, 59, 59, 999)
+            ? DateBoundaries.endOfLocalDay(customEnd)
             : DateTime(current.year, current.month + 1, 0, 23, 59, 59, 999);
-        return DateTimeRange(start: start, end: end);
+        return DateRange(start: start, end: end);
     }
   }
 }

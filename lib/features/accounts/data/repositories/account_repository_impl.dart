@@ -84,9 +84,7 @@ class AccountRepositoryImpl implements AccountRepository {
     } catch (e) {
       if (e is AccountNotFoundFailure) rethrow;
       final errorStr = e.toString();
-      if (errorStr.contains('FOREIGN KEY') ||
-          errorStr.contains('787') ||
-          errorStr.contains('19')) {
+      if (errorStr.contains('FOREIGN KEY') || errorStr.contains('SqliteException(787)')) {
         throw const AccountHasTransactionsFailure();
       }
       throw DatabaseFailure(errorStr);

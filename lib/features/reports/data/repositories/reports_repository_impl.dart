@@ -1,10 +1,9 @@
 import 'package:drift/drift.dart';
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/date_boundaries.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../../categories/domain/entities/category.dart';
-import '../../../savings_goals/domain/entities/goal_contribution.dart';
 import '../../../transactions/domain/entities/transaction.dart';
 import '../../domain/entities/cash_flow_report.dart';
 import '../../domain/entities/category_breakdown_report.dart';
@@ -16,6 +15,18 @@ class ReportsRepositoryImpl implements ReportsRepository {
   final AppDatabase database;
 
   ReportsRepositoryImpl(this.database);
+
+  @override
+  Stream<void> watchReportChanges() {
+    final updateQuery = TableUpdateQuery.onAllTables([
+      database.accounts,
+      database.transactions,
+      database.categories,
+      database.savingsGoals,
+      database.goalContributions,
+    ]);
+    return database.tableUpdates(updateQuery).map((_) {});
+  }
 
   @override
   Future<CashFlowReport> getCashFlowReport(
@@ -72,7 +83,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
   }
 
   List<CashFlowDataPoint> _computeMonthlyData(
-    DateTimeRange range,
+    DateRange range,
     List<TransactionRow> rows,
   ) {
     final points = <CashFlowDataPoint>[];
@@ -208,11 +219,16 @@ class ReportsRepositoryImpl implements ReportsRepository {
       customEnd: customEnd,
     );
 
-    // Current net worth is the sum of current balances across all accounts
+    // Current net worth = sum of all account balances + all savings goal saved amounts
+    // (goal deposits/withdrawals move funds internally and are net-zero on net worth).
     final accountRows = await database.select(database.accounts).get();
+    final goalRows = await database.select(database.savingsGoals).get();
     int currentNetWorthMinor = 0;
     for (final acc in accountRows) {
       currentNetWorthMinor += acc.currentBalanceMinorUnits;
+    }
+    for (final goal in goalRows) {
+      currentNetWorthMinor += goal.savedAmountMinorUnits;
     }
     final currentNetWorth = Money(currentNetWorthMinor);
 
@@ -222,11 +238,6 @@ class ReportsRepositoryImpl implements ReportsRepository {
     final futureTxns = await (database.select(database.transactions)
           ..where((tbl) => tbl.transactionDate.isBiggerThanValue(startMs))
           ..orderBy([(tbl) => OrderingTerm.asc(tbl.transactionDate)]))
-        .get();
-
-    final futureContributions = await (database.select(database.goalContributions)
-          ..where((tbl) => tbl.contributionDate.isBiggerThanValue(startMs))
-          ..orderBy([(tbl) => OrderingTerm.asc(tbl.contributionDate)]))
         .get();
 
     // Generate checkpoints
@@ -239,27 +250,13 @@ class ReportsRepositoryImpl implements ReportsRepository {
       // Net worth at cp = currentNetWorth - movements that occurred strictly AFTER cp
       int nwAtCpMinor = currentNetWorthMinor;
 
-      // Reverse transactions after cp
+      // Reverse transactions after cp (transfers & goal contributions are net-zero)
       for (final tx in futureTxns) {
         if (tx.transactionDate > cpMs) {
           if (tx.transactionType == TransactionType.income.name) {
             nwAtCpMinor -= tx.amountMinorUnits;
           } else if (tx.transactionType == TransactionType.expense.name) {
             nwAtCpMinor += tx.amountMinorUnits;
-          }
-          // Transfers between accounts have net change 0
-        }
-      }
-
-      // Reverse goal contributions after cp
-      for (final gc in futureContributions) {
-        if (gc.contributionDate > cpMs) {
-          if (gc.contributionType == GoalContributionType.deposit.name) {
-            // Deposit debited account, so before this event net worth was higher
-            nwAtCpMinor += gc.amountMinorUnits;
-          } else if (gc.contributionType == GoalContributionType.withdrawal.name) {
-            // Withdrawal credited account, so before this event net worth was lower
-            nwAtCpMinor -= gc.amountMinorUnits;
           }
         }
       }
@@ -285,7 +282,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
     );
   }
 
-  List<DateTime> _generateCheckpoints(DateTimeRange range) {
+  List<DateTime> _generateCheckpoints(DateRange range) {
     final checkpoints = <DateTime>[];
     final start = range.start;
     final end = range.end;

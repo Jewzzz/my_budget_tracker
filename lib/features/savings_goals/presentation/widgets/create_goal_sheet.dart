@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/presentation/components/app_bottom_sheet.dart';
+import '../../../../core/presentation/components/category_icon_badge.dart';
 import '../../../../core/presentation/components/money_input_field.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/value_objects/money.dart';
@@ -60,11 +61,9 @@ class _CreateGoalSheetState extends State<CreateGoalSheet> {
     final existing = widget.existingGoal;
     _nameController = TextEditingController(text: existing?.name ?? '');
     _targetAmountController = TextEditingController(
-      text: existing != null
-          ? (existing.targetAmount.minorUnits / 100).toStringAsFixed(2)
-          : '',
+      text: existing != null ? existing.targetAmount.toInputString() : '',
     );
-    _selectedTargetDate = existing?.targetDate;
+    _selectedTargetDate = existing?.targetDate?.toLocal();
     _selectedIcon = existing?.icon ?? availableIcons.first;
     _selectedColor = existing?.color ?? availableColors.first;
   }
@@ -90,45 +89,16 @@ class _CreateGoalSheetState extends State<CreateGoalSheet> {
     }
   }
 
-  IconData _getIconData(String iconName) {
-    switch (iconName) {
-      case 'savings':
-        return Icons.savings_outlined;
-      case 'flight':
-        return Icons.flight_outlined;
-      case 'home':
-        return Icons.home_outlined;
-      case 'directions_car':
-        return Icons.directions_car_outlined;
-      case 'school':
-        return Icons.school_outlined;
-      case 'computer':
-        return Icons.computer_outlined;
-      case 'favorite':
-        return Icons.favorite_border;
-      case 'beach_access':
-        return Icons.beach_access_outlined;
-      case 'card_giftcard':
-        return Icons.card_giftcard_outlined;
-      case 'diamond':
-        return Icons.diamond_outlined;
-      default:
-        return Icons.savings_outlined;
-    }
-  }
-
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final parsed = double.tryParse(_targetAmountController.text.replaceAll(',', '')) ?? 0.0;
-    final minorUnits = (parsed * 100).round();
-    final targetAmount = Money(minorUnits);
+    final targetAmount = Money.tryParse(_targetAmountController.text) ?? Money.zero;
 
     if (widget.existingGoal != null) {
       final updated = widget.existingGoal!.copyWith(
         name: _nameController.text.trim(),
         targetAmount: targetAmount,
-        targetDate: _selectedTargetDate,
+        targetDate: _selectedTargetDate?.toUtc(),
         clearTargetDate: _selectedTargetDate == null,
         icon: _selectedIcon,
         color: _selectedColor,
@@ -140,7 +110,7 @@ class _CreateGoalSheetState extends State<CreateGoalSheet> {
         name: _nameController.text.trim(),
         targetAmount: targetAmount,
         savedAmount: Money.zero,
-        targetDate: _selectedTargetDate,
+        targetDate: _selectedTargetDate?.toUtc(),
         status: SavingsGoalStatus.inProgress,
         icon: _selectedIcon,
         color: _selectedColor,
@@ -236,7 +206,7 @@ class _CreateGoalSheetState extends State<CreateGoalSheet> {
                           : theme.colorScheme.surfaceContainerHighest,
                     ),
                     child: Icon(
-                      _getIconData(iconName),
+                      CategoryIconBadge.resolveIcon(iconName),
                       size: 20,
                       color: isSelected
                           ? theme.colorScheme.onPrimaryContainer

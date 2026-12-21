@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
+import '../../../../core/error/failures.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../domain/entities/budget.dart';
 import '../../domain/entities/category_budget_overview.dart';
@@ -97,11 +98,7 @@ class BudgetsCubit extends Cubit<BudgetsState> {
     try {
       await budgetRepository.setBudget(budget);
     } catch (e) {
-      if (state is BudgetsLoaded) {
-        emit((state as BudgetsLoaded).copyWith(errorMessage: e.toString()));
-      } else {
-        emit(BudgetsError(e.toString()));
-      }
+      _emitError(e);
     }
   }
 
@@ -109,11 +106,17 @@ class BudgetsCubit extends Cubit<BudgetsState> {
     try {
       await budgetRepository.deleteBudget(id);
     } catch (e) {
-      if (state is BudgetsLoaded) {
-        emit((state as BudgetsLoaded).copyWith(errorMessage: e.toString()));
-      } else {
-        emit(BudgetsError(e.toString()));
-      }
+      _emitError(e);
+    }
+  }
+
+  void _emitError(Object error) {
+    if (isClosed) return;
+    final message = error is DomainFailure ? error.message : error.toString();
+    if (state is BudgetsLoaded) {
+      emit((state as BudgetsLoaded).copyWith(errorMessage: message));
+    } else {
+      emit(BudgetsError(message));
     }
   }
 

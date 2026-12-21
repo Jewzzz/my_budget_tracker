@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../currency/currency_context_extension.dart';
 import '../../theme/app_radius.dart';
+import '../../value_objects/money.dart';
 
 class MoneyInputField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final String? currencySymbol;
   final bool autofocus;
+  final bool allowZero;
   final ValueChanged<String>? onChanged;
   final String? Function(String?)? validator;
 
@@ -17,6 +19,7 @@ class MoneyInputField extends StatelessWidget {
     this.label = 'Amount',
     this.currencySymbol,
     this.autofocus = false,
+    this.allowZero = false,
     this.onChanged,
     this.validator,
   });
@@ -56,21 +59,14 @@ class MoneyInputField extends StatelessWidget {
             if (value == null || value.trim().isEmpty) {
               return 'Please enter an amount';
             }
-            final sanitized = value.replaceAll(',', '').trim();
-            final parts = sanitized.split('.');
-            if (parts.length > 2) return 'Invalid amount';
-            final dollars = int.tryParse(parts[0]);
-            if (dollars == null) return 'Invalid amount';
-            int cents = 0;
-            if (parts.length == 2) {
-              final centsStr = parts[1].padRight(2, '0').substring(0, 2);
-              final parsedCents = int.tryParse(centsStr);
-              if (parsedCents == null) return 'Invalid amount';
-              cents = parsedCents;
+            final parsed = Money.tryParse(value);
+            if (parsed == null) {
+              return 'Invalid amount';
             }
-            final minorUnits = dollars * 100 + cents;
-            if (minorUnits <= 0) {
-              return 'Amount must be greater than 0';
+            if (allowZero ? parsed.isNegative : !parsed.isPositive) {
+              return allowZero
+                  ? 'Amount cannot be negative'
+                  : 'Amount must be greater than 0';
             }
             return null;
           },

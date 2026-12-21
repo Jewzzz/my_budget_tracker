@@ -21,7 +21,7 @@ class SavingsGoalRepositoryImpl implements SavingsGoalRepository {
             name: goal.name,
             targetAmountMinorUnits: goal.targetAmount.minorUnits,
             savedAmountMinorUnits: Value(goal.savedAmount.minorUnits),
-            targetDate: Value(goal.targetDate?.millisecondsSinceEpoch),
+            targetDate: Value(goal.targetDate?.toUtc().millisecondsSinceEpoch),
             status: Value(goal.status.name),
             icon: goal.icon,
             color: goal.color,
@@ -36,8 +36,7 @@ class SavingsGoalRepositoryImpl implements SavingsGoalRepository {
       SavingsGoalsCompanion(
         name: Value(goal.name),
         targetAmountMinorUnits: Value(goal.targetAmount.minorUnits),
-        savedAmountMinorUnits: Value(goal.savedAmount.minorUnits),
-        targetDate: Value(goal.targetDate?.millisecondsSinceEpoch),
+        targetDate: Value(goal.targetDate?.toUtc().millisecondsSinceEpoch),
         status: Value(goal.status.name),
         icon: Value(goal.icon),
         color: Value(goal.color),
@@ -47,7 +46,23 @@ class SavingsGoalRepositoryImpl implements SavingsGoalRepository {
 
   @override
   Future<void> deleteGoal(String id) async {
-    await (database.delete(database.savingsGoals)..where((tbl) => tbl.id.equals(id))).go();
+    try {
+      await database.transaction(() async {
+        final goalRow = await (database.select(database.savingsGoals)
+              ..where((tbl) => tbl.id.equals(id)))
+            .getSingleOrNull();
+        if (goalRow == null) return;
+        if (goalRow.savedAmountMinorUnits > 0) {
+          throw const GoalHasBalanceFailure();
+        }
+        await (database.delete(database.savingsGoals)
+              ..where((tbl) => tbl.id.equals(id)))
+            .go();
+      });
+    } catch (e) {
+      if (e is DomainFailure) rethrow;
+      throw DatabaseFailure(e.toString());
+    }
   }
 
   @override
@@ -68,6 +83,9 @@ class SavingsGoalRepositoryImpl implements SavingsGoalRepository {
     DateTime? date,
     String? note,
   }) async {
+    if (amount.minorUnits <= 0) {
+      throw const InvalidTransactionAmountFailure();
+    }
     try {
       await database.transaction(() async {
         final goalRow = await (database.select(database.savingsGoals)
@@ -133,6 +151,9 @@ class SavingsGoalRepositoryImpl implements SavingsGoalRepository {
     DateTime? date,
     String? note,
   }) async {
+    if (amount.minorUnits <= 0) {
+      throw const InvalidTransactionAmountFailure();
+    }
     try {
       await database.transaction(() async {
         final goalRow = await (database.select(database.savingsGoals)

@@ -66,147 +66,12 @@ class _CategoriesPageState extends State<CategoriesPage> with SingleTickerProvid
 
   void _openCategoryDialog({Category? existingCategory, CategoryType? defaultType}) {
     final cubit = context.read<CategoriesCubit>();
-    final isEditing = existingCategory != null;
-    final nameController = TextEditingController(text: existingCategory?.name ?? '');
-    CategoryType selectedType = existingCategory?.type ?? defaultType ?? CategoryType.expense;
-    String selectedIcon = existingCategory?.icon ?? availableIcons.first;
-    int selectedColor = existingCategory?.color ?? availableColors.first;
-
     showDialog(
       context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          final theme = Theme.of(context);
-
-          return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: AppRadius.cardBorder),
-            title: Text(isEditing ? 'Edit Category' : 'New Category'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: nameController,
-                    decoration: InputDecoration(
-                      labelText: 'Category Name',
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadius.mdBorder,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  if (!isEditing) ...[
-                    const Text('Type', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: AppSpacing.sm),
-                    SegmentedButton<CategoryType>(
-                      segments: const [
-                        ButtonSegment(value: CategoryType.expense, label: Text('Expense')),
-                        ButtonSegment(value: CategoryType.income, label: Text('Income')),
-                      ],
-                      selected: {selectedType},
-                      onSelectionChanged: (set) {
-                        setDialogState(() => selectedType = set.first);
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                  ],
-                  const Text('Icon', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: availableIcons.map((iconName) {
-                      final isSelected = iconName == selectedIcon;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(AppRadius.card),
-                        onTap: () => setDialogState(() => selectedIcon = iconName),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isSelected ? theme.colorScheme.primary : Colors.transparent,
-                              width: 2,
-                            ),
-                          ),
-                          padding: const EdgeInsets.all(2),
-                          child: CategoryIconBadge(
-                            iconName: iconName,
-                            color: isSelected
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurfaceVariant,
-                            size: CategoryBadgeSize.medium,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  const Text('Color', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: availableColors.map((colorValue) {
-                      final isSelected = colorValue == selectedColor;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(AppRadius.card),
-                        onTap: () => setDialogState(() => selectedColor = colorValue),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: Color(colorValue),
-                            shape: BoxShape.circle,
-                            border: isSelected
-                                ? Border.all(color: theme.colorScheme.onSurface, width: 2.5)
-                                : null,
-                          ),
-                          child: isSelected
-                              ? const Icon(Icons.check, size: 18, color: Colors.white)
-                              : null,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogCtx),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final name = nameController.text.trim();
-                  if (name.isEmpty) return;
-
-                  if (isEditing) {
-                    final updated = existingCategory.copyWith(
-                      name: name,
-                      icon: selectedIcon,
-                      color: selectedColor,
-                    );
-                    cubit.updateCategory(updated);
-                  } else {
-                    final newCategory = Category(
-                      id: const Uuid().v4(),
-                      name: name,
-                      type: selectedType,
-                      icon: selectedIcon,
-                      color: selectedColor,
-                      isDefault: false,
-                    );
-                    cubit.createCategory(newCategory);
-                  }
-                  Navigator.pop(dialogCtx);
-                },
-                child: Text(isEditing ? 'Save' : 'Create'),
-              ),
-            ],
-          );
-        },
+      builder: (_) => _CategoryEditorDialog(
+        cubit: cubit,
+        existingCategory: existingCategory,
+        defaultType: defaultType,
       ),
     );
   }
@@ -408,19 +273,193 @@ class _CategoriesPageState extends State<CategoriesPage> with SingleTickerProvid
                 tooltip: 'Edit',
                 onPressed: () => _openCategoryDialog(existingCategory: cat),
               ),
-              IconButton(
-                icon: Icon(
-                  Icons.delete_outline,
-                  size: 20,
-                  color: theme.colorScheme.error,
+              if (!cat.isDefault)
+                IconButton(
+                  icon: Icon(
+                    Icons.delete_outline,
+                    size: 20,
+                    color: theme.colorScheme.error,
+                  ),
+                  tooltip: 'Delete',
+                  onPressed: () => _confirmDelete(context, cat),
                 ),
-                tooltip: 'Delete',
-                onPressed: () => _confirmDelete(context, cat),
-              ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _CategoryEditorDialog extends StatefulWidget {
+  final CategoriesCubit cubit;
+  final Category? existingCategory;
+  final CategoryType? defaultType;
+
+  const _CategoryEditorDialog({
+    required this.cubit,
+    this.existingCategory,
+    this.defaultType,
+  });
+
+  @override
+  State<_CategoryEditorDialog> createState() => _CategoryEditorDialogState();
+}
+
+class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
+  late final TextEditingController _nameController;
+  late CategoryType _selectedType;
+  late String _selectedIcon;
+  late int _selectedColor;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingCategory;
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    _selectedType = existing?.type ?? widget.defaultType ?? CategoryType.expense;
+    _selectedIcon = existing?.icon ?? _CategoriesPageState.availableIcons.first;
+    _selectedColor = existing?.color ?? _CategoriesPageState.availableColors.first;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isEditing = widget.existingCategory != null;
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.cardBorder),
+      title: Text(isEditing ? 'Edit Category' : 'New Category'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _nameController,
+              decoration: InputDecoration(
+                labelText: 'Category Name',
+                border: OutlineInputBorder(
+                  borderRadius: AppRadius.mdBorder,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (!isEditing) ...[
+              const Text('Type', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: AppSpacing.sm),
+              SegmentedButton<CategoryType>(
+                segments: const [
+                  ButtonSegment(value: CategoryType.expense, label: Text('Expense')),
+                  ButtonSegment(value: CategoryType.income, label: Text('Income')),
+                ],
+                selected: {_selectedType},
+                onSelectionChanged: (set) {
+                  setState(() => _selectedType = set.first);
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
+            const Text('Icon', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: _CategoriesPageState.availableIcons.map((iconName) {
+                final isSelected = iconName == _selectedIcon;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  onTap: () => setState(() => _selectedIcon = iconName),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected ? theme.colorScheme.primary : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(2),
+                    child: CategoryIconBadge(
+                      iconName: iconName,
+                      color: isSelected
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.onSurfaceVariant,
+                      size: CategoryBadgeSize.medium,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const Text('Color', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: _CategoriesPageState.availableColors.map((colorValue) {
+                final isSelected = colorValue == _selectedColor;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  onTap: () => setState(() => _selectedColor = colorValue),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Color(colorValue),
+                      shape: BoxShape.circle,
+                      border: isSelected
+                          ? Border.all(color: theme.colorScheme.onSurface, width: 2.5)
+                          : null,
+                    ),
+                    child: isSelected
+                        ? const Icon(Icons.check, size: 18, color: Colors.white)
+                        : null,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final name = _nameController.text.trim();
+            if (name.isEmpty) return;
+
+            if (isEditing) {
+              final updated = widget.existingCategory!.copyWith(
+                name: name,
+                icon: _selectedIcon,
+                color: _selectedColor,
+              );
+              widget.cubit.updateCategory(updated);
+            } else {
+              final newCategory = Category(
+                id: const Uuid().v4(),
+                name: name,
+                type: _selectedType,
+                icon: _selectedIcon,
+                color: _selectedColor,
+                isDefault: false,
+              );
+              widget.cubit.createCategory(newCategory);
+            }
+            Navigator.pop(context);
+          },
+          child: Text(isEditing ? 'Save' : 'Create'),
+        ),
+      ],
     );
   }
 }

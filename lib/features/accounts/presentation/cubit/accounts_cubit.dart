@@ -40,9 +40,6 @@ class AccountsCubit extends Cubit<AccountsState> {
   Future<void> createAccount(Account account) async {
     try {
       await repository.createAccount(account);
-      final current = state;
-      final includeArchived = current is AccountsLoaded ? current.includeArchived : false;
-      loadAccounts(includeArchived: includeArchived);
     } catch (e) {
       _emitError(e);
     }
@@ -51,9 +48,6 @@ class AccountsCubit extends Cubit<AccountsState> {
   Future<void> updateAccount(Account account) async {
     try {
       await repository.updateAccount(account);
-      final current = state;
-      final includeArchived = current is AccountsLoaded ? current.includeArchived : false;
-      loadAccounts(includeArchived: includeArchived);
     } catch (e) {
       _emitError(e);
     }
@@ -76,6 +70,7 @@ class AccountsCubit extends Cubit<AccountsState> {
   }
 
   void _emitError(Object error) {
+    if (isClosed) return;
     final message = error is DomainFailure ? error.message : error.toString();
     if (state is AccountsLoaded) {
       emit((state as AccountsLoaded).copyWith(errorMessage: message));

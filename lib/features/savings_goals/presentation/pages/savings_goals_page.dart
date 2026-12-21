@@ -6,10 +6,8 @@ import '../../../../core/presentation/components/money_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/value_objects/money.dart';
 import '../../../accounts/presentation/cubit/accounts_cubit.dart';
 import '../../domain/entities/savings_goal.dart';
-import '../../domain/repositories/savings_goal_repository.dart';
 import '../cubit/savings_goals_cubit.dart';
 import '../cubit/savings_goals_state.dart';
 import '../widgets/create_goal_sheet.dart';
@@ -58,31 +56,18 @@ class SavingsGoalsPage extends StatelessWidget {
           BlocProvider.value(value: context.read<SavingsGoalsCubit>()),
           BlocProvider.value(value: context.read<AccountsCubit>()),
         ],
-        child: RepositoryProvider.value(
-          value: context.read<SavingsGoalRepository>(),
-          child: GoalDetailsSheet(goal: goal),
-        ),
+        child: GoalDetailsSheet(goal: goal),
       ),
     );
   }
 
-  Widget _buildSummaryBanner(BuildContext context, List<SavingsGoal> activeGoals) {
+  Widget _buildSummaryBanner(BuildContext context, SavingsGoalsLoaded state) {
     final theme = Theme.of(context);
 
-    var totalSaved = Money.zero;
-    var totalTarget = Money.zero;
-
-    for (final g in activeGoals) {
-      totalSaved += g.savedAmount;
-      totalTarget += g.targetAmount;
-    }
-
-    final remaining = (totalTarget - totalSaved).isNegative
-        ? Money.zero
-        : totalTarget - totalSaved;
-    final progress = totalTarget.isPositive
-        ? (totalSaved.minorUnits / totalTarget.minorUnits).clamp(0.0, 1.0)
-        : 0.0;
+    final totalSaved = state.totalActiveSaved;
+    final totalTarget = state.totalActiveTarget;
+    final remaining = state.totalActiveRemaining;
+    final progress = state.overallActiveProgress;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -257,7 +242,7 @@ class SavingsGoalsPage extends StatelessWidget {
                           vertical: AppSpacing.md,
                         ),
                         children: [
-                          _buildSummaryBanner(context, activeGoals),
+                          if (state is SavingsGoalsLoaded) _buildSummaryBanner(context, state),
                           const SizedBox(height: AppSpacing.md),
                           ...activeGoals.map(
                             (goal) => Padding(

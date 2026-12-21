@@ -154,11 +154,11 @@ class NetWorthTrendView extends StatelessWidget {
     }
 
     if (minY == maxY) {
-      minY = max(0, minY - 100);
+      minY = minY >= 0 ? max(0, minY - 100) : minY - 100;
       maxY = maxY + 100;
     } else {
       final diff = maxY - minY;
-      minY = max(0, minY - (diff * 0.1));
+      minY = minY >= 0 ? max(0, minY - (diff * 0.1)) : minY - (diff * 0.1);
       maxY = maxY + (diff * 0.1);
     }
 
@@ -200,7 +200,6 @@ class NetWorthTrendView extends StatelessWidget {
             showTitles: true,
             reservedSize: 60,
             getTitlesWidget: (val, meta) {
-              if (val < 0) return const SizedBox.shrink();
               return Text(
                 context.formatCompactCurrency(val),
                 style: TextStyle(

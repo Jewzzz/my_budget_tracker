@@ -9,17 +9,32 @@ import '../../../accounts/presentation/cubit/accounts_cubit.dart';
 import '../../../accounts/presentation/cubit/accounts_state.dart';
 import '../../domain/entities/goal_contribution.dart';
 import '../../domain/entities/savings_goal.dart';
-import '../../domain/repositories/savings_goal_repository.dart';
 import '../cubit/savings_goals_cubit.dart';
 import 'create_goal_sheet.dart';
 
-class GoalDetailsSheet extends StatelessWidget {
+class GoalDetailsSheet extends StatefulWidget {
   final SavingsGoal goal;
 
   const GoalDetailsSheet({
     super.key,
     required this.goal,
   });
+
+  @override
+  State<GoalDetailsSheet> createState() => _GoalDetailsSheetState();
+}
+
+class _GoalDetailsSheetState extends State<GoalDetailsSheet> {
+  late final Stream<List<GoalContribution>> _contributionsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _contributionsStream =
+        context.read<SavingsGoalsCubit>().watchContributions(widget.goal.id);
+  }
+
+  SavingsGoal get goal => widget.goal;
 
   void _confirmDelete(BuildContext context) {
     showDialog(
@@ -28,7 +43,7 @@ class GoalDetailsSheet extends StatelessWidget {
         title: const Text('Delete Savings Goal?'),
         content: Text(
           'Are you sure you want to delete "${goal.name}"? '
-          '${goal.savedAmount.isPositive ? "\n\nNote: ${context.formatMoney(goal.savedAmount)} is currently stored in this goal. Consider withdrawing it first." : ""}',
+          '${goal.savedAmount.isPositive ? "\n\nNote: ${context.formatMoneyRead(goal.savedAmount)} is currently stored in this goal. Withdraw all funds first before deleting." : ""}',
         ),
         actions: [
           TextButton(
@@ -69,7 +84,6 @@ class GoalDetailsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final repo = context.read<SavingsGoalRepository>();
 
     return DraggableScrollableSheet(
       initialChildSize: 0.8,
@@ -207,7 +221,7 @@ class GoalDetailsSheet extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
 
               StreamBuilder<List<GoalContribution>>(
-                stream: repo.watchContributions(goal.id),
+                stream: _contributionsStream,
                 builder: (context, snapshot) {
                   final contributions = snapshot.data ?? [];
 
@@ -258,7 +272,7 @@ class GoalDetailsSheet extends StatelessWidget {
                               style: const TextStyle(fontWeight: FontWeight.w600),
                             ),
                             subtitle: Text(
-                              '${account?.name ?? "Account"} • ${DateFormat.yMMMd().format(c.date)}'
+                              '${account?.name ?? "Account"} • ${DateFormat.yMMMd().format(c.date.toLocal())}'
                               '${c.note != null && c.note!.isNotEmpty ? " • ${c.note}" : ""}',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,

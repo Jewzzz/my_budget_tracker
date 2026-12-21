@@ -1,9 +1,10 @@
 import '../../../../core/currency/currency.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/tables/app_settings_table.dart';
 import '../../domain/repositories/settings_repository.dart';
 
 class SettingsRepositoryImpl implements SettingsRepository {
-  static const String keyPrimaryCurrencyCode = 'primary_currency_code';
+  static const String keyPrimaryCurrencyCode = AppSettingsKeys.primaryCurrencyCode;
 
   final AppDatabase database;
 

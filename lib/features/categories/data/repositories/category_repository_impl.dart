@@ -66,14 +66,15 @@ class CategoryRepositoryImpl implements CategoryRepository {
   Future<void> deleteCategory(String id) async {
     final category = await (database.select(database.categories)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
     if (category == null) return;
+    if (category.isDefault) {
+      throw const DefaultCategoryCannotBeDeletedFailure();
+    }
 
     try {
       await (database.delete(database.categories)..where((tbl) => tbl.id.equals(id))).go();
     } catch (e) {
       final errorStr = e.toString();
-      if (errorStr.contains('FOREIGN KEY') ||
-          errorStr.contains('787') ||
-          errorStr.contains('19')) {
+      if (errorStr.contains('FOREIGN KEY') || errorStr.contains('SqliteException(787)')) {
         throw const CategoryHasTransactionsFailure();
       }
       throw DatabaseFailure(errorStr);

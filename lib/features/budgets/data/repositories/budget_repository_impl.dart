@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/date_boundaries.dart';
 import '../../../../core/value_objects/money.dart';
 import '../../../categories/domain/entities/category.dart';
 import '../../../transactions/domain/entities/transaction.dart';
@@ -72,14 +73,10 @@ class BudgetRepositoryImpl implements BudgetRepository {
     final categoryRows = await database.select(database.categories).get();
     final categoryMap = {for (final c in categoryRows) c.id: c};
 
-    // Calculate calendar boundaries for the month
-    final startOfMonth = DateTime.utc(year, month, 1);
-    final nextMonthYear = month == 12 ? year + 1 : year;
-    final nextMonth = month == 12 ? 1 : month + 1;
-    final startOfNextMonth = DateTime.utc(nextMonthYear, nextMonth, 1);
-
-    final startMillis = startOfMonth.millisecondsSinceEpoch;
-    final endMillis = startOfNextMonth.millisecondsSinceEpoch - 1;
+    // Calculate local calendar boundaries for the month, converted to UTC epoch ms (ADR 0008)
+    final range = DateBoundaries.localMonthRange(year, month);
+    final startMillis = range.start.toUtc().millisecondsSinceEpoch;
+    final endMillis = range.end.toUtc().millisecondsSinceEpoch;
 
     // Fetch expenses within this month
     final expenseRows = await (database.select(database.transactions)

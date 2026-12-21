@@ -21,4 +21,7 @@ abstract class ReportsRepository {
     DateTime? customStart,
     DateTime? customEnd,
   });
+
+  /// Emits whenever underlying financial tables change so reports stay reactive.
+  Stream<void> watchReportChanges() => const Stream<void>.empty();
 }

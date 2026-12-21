@@ -48,7 +48,6 @@ class AppDatabase extends _$AppDatabase {
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
-          await seedDefaultCategoriesIfEmpty();
         },
       );
 
@@ -142,7 +141,7 @@ class AppDatabase extends _$AppDatabase {
     ];
 
     await batch((b) {
-      b.insertAll(categories, defaultCategories);
+      b.insertAll(categories, defaultCategories, mode: InsertMode.insertOrIgnore);
     });
   }
 

@@ -51,9 +51,7 @@ class _CreateAccountSheetState extends State<CreateAccountSheet> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final parsedAmount = double.tryParse(_balanceController.text.replaceAll(',', '')) ?? 0.0;
-    final minorUnits = (parsedAmount * 100).round();
-    final balance = Money(minorUnits);
+    final balance = Money.tryParse(_balanceController.text) ?? Money.zero;
 
     final account = Account(
       id: const Uuid().v4(),
@@ -127,6 +125,7 @@ class _CreateAccountSheetState extends State<CreateAccountSheet> {
             MoneyInputField(
               controller: _balanceController,
               label: 'Initial Balance',
+              allowZero: true,
             ),
             const SizedBox(height: AppSpacing.lg),
 

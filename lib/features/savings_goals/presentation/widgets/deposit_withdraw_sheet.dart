@@ -47,9 +47,7 @@ class _DepositWithdrawSheetState extends State<DepositWithdrawSheet> {
       return;
     }
 
-    final parsed = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
-    final minorUnits = (parsed * 100).round();
-    final amount = Money(minorUnits);
+    final amount = Money.tryParse(_amountController.text) ?? Money.zero;
 
     final selectedAccount = accounts.firstWhere((a) => a.id == _selectedAccountId);
 

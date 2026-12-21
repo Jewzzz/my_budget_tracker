@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'core/currency/currency_scope.dart';
 import 'core/database/app_database.dart';
 import 'core/theme/app_branding.dart';
 import 'core/theme/app_theme.dart';
@@ -32,6 +33,7 @@ import 'features/security/presentation/widgets/app_lock_interceptor.dart';
 import 'features/settings/data/repositories/settings_repository_impl.dart';
 import 'features/settings/domain/repositories/settings_repository.dart';
 import 'features/settings/presentation/cubit/settings_cubit.dart';
+import 'features/settings/presentation/cubit/settings_state.dart';
 import 'features/transactions/data/repositories/transaction_repository_impl.dart';
 import 'features/transactions/domain/repositories/transaction_repository.dart';
 import 'features/transactions/presentation/cubit/transactions_cubit.dart';
@@ -113,7 +115,6 @@ class _BudgetTrackerAppState extends State<BudgetTrackerApp> {
     _shareService = widget.shareService ?? ShareServiceImpl();
     _filePickerService = widget.filePickerService ?? FilePickerServiceImpl();
 
-    _database.seedDefaultCategoriesIfEmpty();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FlutterNativeSplash.remove();
     });
@@ -181,13 +182,21 @@ class _BudgetTrackerAppState extends State<BudgetTrackerApp> {
             ),
           ),
         ],
-        child: MaterialApp(
-          title: AppBranding.appName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: ThemeMode.system,
-          home: const AppLockInterceptor(child: AppShell()),
+        child: BlocBuilder<SettingsCubit, SettingsState>(
+          buildWhen: (prev, curr) => prev.primaryCurrency != curr.primaryCurrency,
+          builder: (context, settingsState) {
+            return CurrencyScope(
+              currency: settingsState.primaryCurrency,
+              child: MaterialApp(
+                title: AppBranding.appName,
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.lightTheme,
+                darkTheme: AppTheme.darkTheme,
+                themeMode: ThemeMode.system,
+                home: const AppLockInterceptor(child: AppShell()),
+              ),
+            );
+          },
         ),
       ),
     );

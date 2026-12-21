@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/value_objects/money.dart';
+import '../../domain/entities/goal_contribution.dart';
 import '../../domain/entities/savings_goal.dart';
 import '../../domain/repositories/savings_goal_repository.dart';
 import 'savings_goals_state.dart';
@@ -25,16 +26,15 @@ class SavingsGoalsCubit extends Cubit<SavingsGoalsState> {
     );
   }
 
+  Stream<List<GoalContribution>> watchContributions(String goalId) {
+    return repository.watchContributions(goalId);
+  }
+
   Future<void> createGoal(SavingsGoal goal) async {
     try {
       await repository.createGoal(goal);
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is SavingsGoalsLoaded) {
-        emit((state as SavingsGoalsLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(SavingsGoalsError(msg));
-      }
+      _emitError(e);
     }
   }
 
@@ -42,12 +42,7 @@ class SavingsGoalsCubit extends Cubit<SavingsGoalsState> {
     try {
       await repository.updateGoal(goal);
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is SavingsGoalsLoaded) {
-        emit((state as SavingsGoalsLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(SavingsGoalsError(msg));
-      }
+      _emitError(e);
     }
   }
 
@@ -55,12 +50,7 @@ class SavingsGoalsCubit extends Cubit<SavingsGoalsState> {
     try {
       await repository.deleteGoal(id);
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is SavingsGoalsLoaded) {
-        emit((state as SavingsGoalsLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(SavingsGoalsError(msg));
-      }
+      _emitError(e);
     }
   }
 
@@ -68,12 +58,7 @@ class SavingsGoalsCubit extends Cubit<SavingsGoalsState> {
     try {
       await repository.markCompleted(id, completed);
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is SavingsGoalsLoaded) {
-        emit((state as SavingsGoalsLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(SavingsGoalsError(msg));
-      }
+      _emitError(e);
     }
   }
 
@@ -93,12 +78,7 @@ class SavingsGoalsCubit extends Cubit<SavingsGoalsState> {
         note: note,
       );
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is SavingsGoalsLoaded) {
-        emit((state as SavingsGoalsLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(SavingsGoalsError(msg));
-      }
+      _emitError(e);
     }
   }
 
@@ -118,12 +98,17 @@ class SavingsGoalsCubit extends Cubit<SavingsGoalsState> {
         note: note,
       );
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is SavingsGoalsLoaded) {
-        emit((state as SavingsGoalsLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(SavingsGoalsError(msg));
-      }
+      _emitError(e);
+    }
+  }
+
+  void _emitError(Object error) {
+    if (isClosed) return;
+    final msg = error is DomainFailure ? error.message : error.toString();
+    if (state is SavingsGoalsLoaded) {
+      emit((state as SavingsGoalsLoaded).copyWith(errorMessage: msg));
+    } else {
+      emit(SavingsGoalsError(msg));
     }
   }
 

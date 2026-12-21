@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../accounts/presentation/cubit/accounts_cubit.dart';
 import '../../../backup/presentation/pages/data_management_page.dart';
-import '../../../budgets/presentation/cubit/budgets_cubit.dart';
-import '../../../categories/presentation/cubit/categories_cubit.dart';
-import '../../../reports/presentation/cubit/reports_cubit.dart';
-import '../../../savings_goals/presentation/cubit/savings_goals_cubit.dart';
 import '../../../security/presentation/cubit/security_cubit.dart';
 import '../../../security/presentation/pages/security_settings_page.dart';
-import '../../../transactions/presentation/cubit/transactions_cubit.dart';
 import '../cubit/settings_cubit.dart';
 import '../cubit/settings_state.dart';
 import '../widgets/currency_picker_sheet.dart';
@@ -27,30 +21,6 @@ class SettingsPage extends StatelessWidget {
         child: const CurrencyPickerSheet(),
       ),
     );
-  }
-
-  void _reloadAllCubits(BuildContext context) {
-    try {
-      context.read<AccountsCubit>().loadAccounts();
-    } catch (_) {}
-    try {
-      context.read<CategoriesCubit>().loadCategories();
-    } catch (_) {}
-    try {
-      context.read<TransactionsCubit>().loadTransactions();
-    } catch (_) {}
-    try {
-      context.read<BudgetsCubit>().loadBudgets();
-    } catch (_) {}
-    try {
-      context.read<SavingsGoalsCubit>().loadGoals();
-    } catch (_) {}
-    try {
-      context.read<ReportsCubit>().loadReports();
-    } catch (_) {}
-    try {
-      context.read<SettingsCubit>().loadSettings();
-    } catch (_) {}
   }
 
   @override
@@ -189,9 +159,7 @@ class SettingsPage extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => DataManagementPage(
-                          onRestoreCompleted: () => _reloadAllCubits(context),
-                        ),
+                        builder: (_) => const DataManagementPage(),
                       ),
                     );
                   },

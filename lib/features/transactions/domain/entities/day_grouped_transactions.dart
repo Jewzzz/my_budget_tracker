@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/utils/date_boundaries.dart';
 import '../../../../core/value_objects/money.dart';
 import 'transaction.dart';
 
@@ -18,7 +19,7 @@ class DayGroupedTransactions extends Equatable {
 
     final Map<DateTime, List<Transaction>> map = {};
     for (final txn in transactions) {
-      final dayKey = DateTime.utc(txn.date.year, txn.date.month, txn.date.day);
+      final dayKey = DateBoundaries.localDayKey(txn.date);
       map.putIfAbsent(dayKey, () => []).add(txn);
     }
 

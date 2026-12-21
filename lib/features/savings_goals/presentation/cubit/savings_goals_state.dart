@@ -48,6 +48,33 @@ class SavingsGoalsLoaded extends SavingsGoalsState {
     return Money(total);
   }
 
+  Money get totalActiveSaved {
+    int total = 0;
+    for (final g in activeGoals) {
+      total += g.savedAmount.minorUnits;
+    }
+    return Money(total);
+  }
+
+  Money get totalActiveTarget {
+    int total = 0;
+    for (final g in activeGoals) {
+      total += g.targetAmount.minorUnits;
+    }
+    return Money(total);
+  }
+
+  Money get totalActiveRemaining {
+    final diff = totalActiveTarget - totalActiveSaved;
+    return diff.isNegative ? Money.zero : diff;
+  }
+
+  double get overallActiveProgress {
+    final target = totalActiveTarget;
+    if (!target.isPositive) return 0.0;
+    return (totalActiveSaved.minorUnits / target.minorUnits).clamp(0.0, 1.0);
+  }
+
   SavingsGoalsLoaded copyWith({
     List<SavingsGoal>? goals,
     String? errorMessage,

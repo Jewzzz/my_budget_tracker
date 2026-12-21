@@ -1,26 +1,32 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../features/settings/presentation/cubit/settings_cubit.dart';
 import '../value_objects/money.dart';
 import 'currency.dart';
 import 'currency_formatter.dart';
+import 'currency_scope.dart';
 
 extension CurrencyContextExtension on BuildContext {
-  /// Watches the active Primary Currency from [SettingsCubit], safely falling
-  /// back to [SupportedCurrencies.usd] in isolated tests without a provider.
-  Currency get primaryCurrency {
-    try {
-      return watch<SettingsCubit>().state.primaryCurrency;
-    } catch (_) {
-      return SupportedCurrencies.usd;
-    }
-  }
+  /// Watches the active Primary Currency from [CurrencyScope], safely falling
+  /// back to [SupportedCurrencies.usd] in isolated tests without a scope.
+  Currency get primaryCurrency => CurrencyScope.of(this);
+
+  /// Reads the active Primary Currency without subscribing to rebuilds.
+  /// Use this inside callbacks (`onPressed`, dialogs, snackbars).
+  Currency get primaryCurrencyRead => CurrencyScope.read(this);
 
   /// Formats [amount] using the watched Primary Currency without converting minor units.
   String formatMoney(Money amount, {bool showSign = false}) {
     return CurrencyFormatter.formatMoney(
       amount,
       currency: primaryCurrency,
+      showSign: showSign,
+    );
+  }
+
+  /// Formats [amount] using a non-listening read of the Primary Currency (safe in callbacks).
+  String formatMoneyRead(Money amount, {bool showSign = false}) {
+    return CurrencyFormatter.formatMoney(
+      amount,
+      currency: primaryCurrencyRead,
       showSign: showSign,
     );
   }

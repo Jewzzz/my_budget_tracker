@@ -41,13 +41,13 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
     super.initState();
     final txn = widget.transaction;
     _amountController = TextEditingController(
-      text: (txn.amount.minorUnits.abs() / 100).toStringAsFixed(2),
+      text: txn.amount.toInputString(),
     );
     _noteController = TextEditingController(text: txn.note ?? '');
     _selectedAccountId = txn.accountId;
     _selectedDestinationAccountId = txn.destinationAccountId;
     _selectedCategoryId = txn.categoryId;
-    _selectedDate = txn.date;
+    _selectedDate = txn.date.toLocal();
   }
 
   @override
@@ -74,9 +74,7 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final parsedAmount = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
-    final minorUnits = (parsedAmount * 100).round();
-    final amount = Money(minorUnits);
+    final amount = Money.tryParse(_amountController.text) ?? Money.zero;
 
     if (widget.transaction.isTransfer) {
       if (_selectedAccountId == _selectedDestinationAccountId) {
@@ -92,7 +90,7 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
       destinationAccountId: widget.transaction.isTransfer ? _selectedDestinationAccountId : null,
       categoryId: !widget.transaction.isTransfer ? _selectedCategoryId : null,
       amount: amount,
-      date: _selectedDate,
+      date: _selectedDate.toUtc(),
       note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
     );
 

@@ -116,6 +116,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
         return BlocBuilder<AccountsCubit, AccountsState>(
           builder: (context, accState) {
             final accounts = accState is AccountsLoaded ? accState.accounts : [];
+            final categoryMap = {for (final c in categories) c.id: c};
+            final accountMap = {for (final a in accounts) a.id: a};
 
             return Column(
               children: [
@@ -267,9 +269,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
                                 // Day's Transactions
                                 ...dayGroup.transactions.map((txn) {
-                                  final cat = categories.where((c) => c.id == txn.categoryId).firstOrNull;
-                                  final acc = accounts.where((a) => a.id == txn.accountId).firstOrNull;
-                                  final dest = accounts.where((a) => a.id == txn.destinationAccountId).firstOrNull;
+                                  final cat = txn.categoryId != null ? categoryMap[txn.categoryId!] : null;
+                                  final acc = accountMap[txn.accountId];
+                                  final dest = txn.destinationAccountId != null
+                                      ? accountMap[txn.destinationAccountId!]
+                                      : null;
 
                                   final isTransfer = txn.isTransfer;
                                   final isIncome = txn.isIncome;

@@ -1,4 +1,4 @@
-abstract class DomainFailure {
+abstract class DomainFailure implements Exception {
   final String message;
   const DomainFailure(this.message);
 
@@ -54,6 +54,14 @@ class ExcessiveGoalWithdrawalFailure extends DomainFailure {
 class GoalNotFoundFailure extends DomainFailure {
   const GoalNotFoundFailure([String? message])
       : super(message ?? 'Savings goal was not found.');
+}
+
+class GoalHasBalanceFailure extends DomainFailure {
+  const GoalHasBalanceFailure([String? message])
+      : super(
+          message ??
+              'Cannot delete a savings goal with an active balance. Withdraw all funds first.',
+        );
 }
 
 class DatabaseFailure extends DomainFailure {

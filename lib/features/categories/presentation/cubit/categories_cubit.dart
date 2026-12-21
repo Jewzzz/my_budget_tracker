@@ -28,12 +28,7 @@ class CategoriesCubit extends Cubit<CategoriesState> {
     try {
       await repository.createCategory(category);
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is CategoriesLoaded) {
-        emit((state as CategoriesLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(CategoriesError(msg));
-      }
+      _emitError(e);
     }
   }
 
@@ -41,12 +36,7 @@ class CategoriesCubit extends Cubit<CategoriesState> {
     try {
       await repository.updateCategory(category);
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is CategoriesLoaded) {
-        emit((state as CategoriesLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(CategoriesError(msg));
-      }
+      _emitError(e);
     }
   }
 
@@ -54,12 +44,17 @@ class CategoriesCubit extends Cubit<CategoriesState> {
     try {
       await repository.deleteCategory(id);
     } catch (e) {
-      final msg = e is DomainFailure ? e.message : e.toString();
-      if (state is CategoriesLoaded) {
-        emit((state as CategoriesLoaded).copyWith(errorMessage: msg));
-      } else {
-        emit(CategoriesError(msg));
-      }
+      _emitError(e);
+    }
+  }
+
+  void _emitError(Object error) {
+    if (isClosed) return;
+    final msg = error is DomainFailure ? error.message : error.toString();
+    if (state is CategoriesLoaded) {
+      emit((state as CategoriesLoaded).copyWith(errorMessage: msg));
+    } else {
+      emit(CategoriesError(msg));
     }
   }
 

@@ -102,9 +102,7 @@ class _QuickAddTransactionSheetState extends State<QuickAddTransactionSheet>
   void _submit(List<Account> accounts) {
     if (!_formKey.currentState!.validate()) return;
 
-    final parsedAmount = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0.0;
-    final minorUnits = (parsedAmount * 100).round();
-    final amount = Money(minorUnits);
+    final amount = Money.tryParse(_amountController.text) ?? Money.zero;
 
     if (_currentType == TransactionType.transfer) {
       if (_selectedAccountId == _selectedDestinationAccountId) {
